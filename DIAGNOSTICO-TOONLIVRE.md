@@ -43,3 +43,9 @@ Referências:
 - Destino do redirecionamento: https://www.mangalivre.net/
 - Página disponível sem www: https://mangalivre.net/
 - Histórico da migração de domínio (não comprova disponibilidade atual): https://github.com/keiyoushi/extensions-source/issues/15082
+
+## Verificação de 9 de dezembro de 2026
+
+Em uma pasta de dados nova, o motor integrado v2.4.2366 aceitou o índice Keiyoushi em `https://github.com/keiyoushi/extensions/raw/repo/index.pb`. A atualização pela API GraphQL retornou 1.726 extensões, incluindo ToonLivre (pacote `eu.kanade.tachiyomi.extension.pt.mangalivre`). A fonte local também listou um título de teste. A contagem pode mudar com o catálogo.
+
+Nesta rede, a consulta HTTP a `https://toonlivre.net/` recebeu um redirecionamento para `https://www.mangalivre.net/`. A resolução DNS do destino falhou. A leitura de capítulos via extensão continua sem confirmação. O teste HTTP não reproduz a sessão de um navegador nem identifica uma verificação de acesso.

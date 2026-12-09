@@ -27,8 +27,10 @@ fn authenticated_source_error(message:&str)->String{
         "A fonte não retornou capítulos para este título. Atualize a extensão no Selene e tente novamente, ou procure o título em outra fonte.".into()
     } else if message.contains("http error 404") {
         "O site da fonte respondeu 404 (página não encontrada). Atualize a extensão no Selene ou tente outra fonte.".into()
-    } else if message.contains("cloudflare") {
-        "O site exige uma verificação de navegador. Use Verificar acesso à fonte, conclua a verificação e tente novamente.".into()
+    } else if message.contains("unknownhostexception") || message.contains("unable to resolve host") {
+        "O motor não conseguiu resolver o endereço da fonte. Confira se o site abre e observe o domínio após qualquer redirecionamento.".into()
+    } else if message.contains("cloudflare") && !message.contains("403") && !message.contains("429") {
+        "A fonte retornou uma resposta do Cloudflare. Abra Verificar acesso à fonte para consultar a página. Se aparecer uma verificação, siga as instruções do site.".into()
     } else if message.contains("http error 403") {
         "O site da fonte recusou o acesso (403). Use Verificar acesso à fonte; se continuar, atualize a extensão ou tente outra fonte.".into()
     } else if message.contains("http error 429") {
@@ -390,7 +392,7 @@ mod tests {
         assert_eq!(library.open(&book.id).unwrap().bookmarks,vec![1]);assert_eq!(library.list().unwrap().len(),1);
     }
     #[test]fn authenticated_chapter_failure_is_actionable_without_echoing_diagnostics(){
-        for (message,expected) in [("Exception while fetching data (/fetchMangaAndChapters) : No chapters found; secret sentinel","não retornou capítulos"),("HTTP error 404; secret sentinel","404"),("HTTP error 403; secret sentinel","recusou o acesso"),("HTTP error 429; secret sentinel","limitou as consultas")]{
+        for (message,expected) in [("Exception while fetching data (/fetchMangaAndChapters) : No chapters found; secret sentinel","não retornou capítulos"),("UnknownHostException: secret sentinel","resolver o endereço"),("Cloudflare HTTP error 403; secret sentinel","recusou o acesso"),("HTTP error 404; secret sentinel","404"),("HTTP error 403; secret sentinel","recusou o acesso"),("HTTP error 429; secret sentinel","limitou as consultas")]{
             let(connection,server)=fixture(vec![(200,serde_json::to_vec(&json!({"errors":[{"message":message}]})).unwrap())]);
             let header=connection.basic_header("test","test").unwrap();let error=connection.authorized(Some(header)).chapters(42).err().unwrap();
             assert!(error.contains(expected),"{error}");assert!(!error.contains("secret sentinel"));assert!(!error.contains("interface do servidor"));server.join().unwrap();

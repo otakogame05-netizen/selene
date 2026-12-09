@@ -13,7 +13,7 @@ try{
       if(cmd==='suwayomi_catalog_options')return {supportsLatest:true,supportsNewest:true,filterPopular:true,filterLatest:true,filterNewest:true,genres:[]};if(cmd==='list_online_favorites')return [];if(cmd==='list_site_readings')return [];if(cmd==='set_site_layout')return;
    if(cmd==='list_books')return [];if(cmd==='get_saved_queue')return {revision:0,queue:null};if(cmd==='suwayomi_session')return true;
       if(cmd==='start_integrated_engine'||cmd==='suwayomi_connect')return connection();
-      if(cmd==='extension_catalog')return {extensions:store?[entry()]:[],stores:store?[{name:'Repositório de teste',indexUrl:'https://example.test/index.min.json'}]:[]};
+      if(cmd==='extension_catalog')return {extensions:store?[entry()]:[],stores:store?[{name:'Repositório de teste',indexUrl:'https://example.test/index.pb'}]:[]};
       if(cmd==='extension_store'){window.__extensionCalls.push(args);store=!args.remove;return;}
       if(cmd==='extension_change'){window.__extensionCalls.push(args);if(window.__failExtension)throw 'Instalação recusada pelo motor';installed=args.action!=='uninstall';return;}
       throw new Error(`Unexpected ${cmd}`);
@@ -25,7 +25,7 @@ try{
   await page.getByRole('heading',{name:'Extensões',exact:true}).waitFor();
   await page.getByRole('button',{name:'Carregar extensões',exact:true}).click();
   await page.getByText('Nenhum repositório adicionado.',{exact:false}).waitFor();
-  await page.getByLabel('Índice do repositório',{exact:true}).fill('https://example.test/index.min.json');
+  await page.getByLabel('Índice do repositório',{exact:true}).fill('https://example.test/index.pb');
   await page.getByRole('button',{name:'Adicionar repositório',exact:true}).click();
   await page.getByText('Fonte de teste',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Instalar extensão',exact:true}).click();
