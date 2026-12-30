@@ -5100,7 +5100,7 @@ dependencies = [
 
 [[package]]
 name = "yomi-reader"
-version = "0.20.1"
+version = "2.0.0"
 dependencies = [
  "natord",
  "reqwest",

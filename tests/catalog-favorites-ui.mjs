@@ -53,7 +53,8 @@ try{
  await page.getByRole('button',{name:'Ver capítulos de Obra online',exact:true}).waitFor();
  await page.setViewportSize({width:720,height:900});await page.screenshot({path:'.test-results/catalog-favorites/compact.png'});
  assert.ok((await page.locator('.online-grid').boundingBox()).y<520);
- await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
+ if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
  await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('PASS: compact catalog with 61 sources, catalog startup, local secondary tab, favorite/unfavorite, source retained, reopen chapters and persisted favorite after reload (mocked native bridge)');

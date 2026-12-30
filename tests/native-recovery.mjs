@@ -59,7 +59,8 @@ async function launch(){
     await pause(300);
   }
   assert.ok(ready,'WebView2 não iniciou');browser=await chromium.connectOverCDP(endpoint);page=browser.contexts().flatMap(context=>context.pages())[0];
-  page.on('pageerror',error=>errors.push(error.message));await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
+  page.on('pageerror',error=>errors.push(error.message));if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
   const actual=await invoke('get_data_location');assert.equal(path.resolve(actual).toLowerCase(),path.resolve(data).toLowerCase(),'O teste deve usar somente a pasta isolada');launches++;
 }
 function invoke(command,args){return page.evaluate(({command,args})=>window.__TAURI_INTERNALS__.invoke(command,args),{command,args});}

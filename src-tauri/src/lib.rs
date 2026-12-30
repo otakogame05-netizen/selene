@@ -15,8 +15,8 @@ mod site_history;
 mod online_favorites;
 mod source_catalog;
 #[derive(Default)]struct BrowserProxy(std::sync::Mutex<Option<source_browser::Proxy>>);
-struct SiteLayout{active:std::sync::atomic::AtomicBool,comfortable:std::sync::atomic::AtomicBool,zoom:std::sync::atomic::AtomicU32,hidden:std::sync::atomic::AtomicBool}
-impl Default for SiteLayout{fn default()->Self{Self{active:std::sync::atomic::AtomicBool::new(false),comfortable:std::sync::atomic::AtomicBool::new(true),zoom:std::sync::atomic::AtomicU32::new(100),hidden:std::sync::atomic::AtomicBool::new(false)}}}
+struct SiteLayout{active:std::sync::atomic::AtomicBool,comfortable:std::sync::atomic::AtomicBool,zoom:std::sync::atomic::AtomicU32,hidden:std::sync::atomic::AtomicBool,last_history_url:std::sync::Mutex<Option<String>>}
+impl Default for SiteLayout{fn default()->Self{Self{active:std::sync::atomic::AtomicBool::new(false),comfortable:std::sync::atomic::AtomicBool::new(true),zoom:std::sync::atomic::AtomicU32::new(100),hidden:std::sync::atomic::AtomicBool::new(false),last_history_url:std::sync::Mutex::new(None)}}}
 
 use std::path::{Path, PathBuf, Component};
 use tauri::{Manager, State};
@@ -78,11 +78,29 @@ fn resize_source_site(app:&tauri::AppHandle)->Result<()>{
     }Ok(())
 }
 #[tauri::command]
+fn exit_after_save(app:tauri::AppHandle){ app.exit(0); }
+fn sync_current_site_reading(app:&tauri::AppHandle)->Result<()> {
+    let layout=app.state::<SiteLayout>();
+    if !layout.active.load(std::sync::atomic::Ordering::Relaxed){return Ok(());}
+    let Some(view)=app.get_webview("source-site") else{return Ok(());};
+    let url=view.url().map_err(|e|e.to_string())?.to_string();
+    if source_browser::site_url(&url).is_err(){return Ok(());}
+    let mut last=layout.last_history_url.lock().map_err(|_|"Histórico indisponível".to_string())?;
+    if last.as_deref()==Some(url.as_str()){return Ok(());}
+    let library=app.state::<Library>();
+    site_history::visited(library.inner(),&url)?;
+    *last=Some(url);
+    Ok(())
+}
+#[tauri::command]
+fn sync_site_reading(app:tauri::AppHandle)->Result<()>{sync_current_site_reading(&app)}
+#[tauri::command]
 fn close_source_site(app:tauri::AppHandle)->Result<()>{
+    sync_current_site_reading(&app)?;
     app.state::<SiteLayout>().active.store(false,std::sync::atomic::Ordering::Relaxed);
     // Keep the child controller alive: destroying a focused WebView2 can leave
     // the main controller without a visible surface on some Windows systems.
-    if let Some(view)=app.get_webview("source-site"){view.hide().map_err(|e|e.to_string())?;}
+    if let Some(view)=app.get_webview("source-site"){let _=view.eval("window.dispatchEvent(new Event('selene-save-position'))");view.hide().map_err(|e|e.to_string())?;}
     let window=app.get_window("main").ok_or("Janela principal indisponível")?;
     let main=app.get_webview("main").ok_or("Catálogo indisponível")?;
     main.set_position(tauri::PhysicalPosition::new(0,0)).map_err(|e|e.to_string())?;
@@ -135,6 +153,7 @@ async fn open_source_site(app:tauri::AppHandle,state:State<'_,Library>,sessions:
 fn show_source_site(app:&tauri::AppHandle,site:&str)->Result<()>{
     app.state::<SiteLayout>().active.store(true,std::sync::atomic::Ordering::Relaxed);
     let url=source_browser::site_url(&site)?;
+    *app.state::<SiteLayout>().last_history_url.lock().map_err(|_|"Histórico indisponível".to_string())?=None;
     if let Some(view)=app.get_webview("source-site"){
         view.navigate(url).map_err(|e|e.to_string())?;
         view.show().map_err(|e|e.to_string())?;
@@ -142,7 +161,8 @@ fn show_source_site(app:&tauri::AppHandle,site:&str)->Result<()>{
         let window=app.get_window("main").ok_or("Janela principal indisponível")?;
         let size=window.inner_size().map_err(|e|e.to_string())?.to_logical::<f64>(window.scale_factor().map_err(|e|e.to_string())?);
         let builder=tauri::webview::WebviewBuilder::new("source-site",tauri::WebviewUrl::External(url))
-            .on_page_load(|view,payload|{if view.app_handle().state::<SiteLayout>().active.load(std::sync::atomic::Ordering::Relaxed)&&matches!(payload.event(),tauri::webview::PageLoadEvent::Finished){let library=view.app_handle().state::<Library>().inner().clone();let url=payload.url().to_string();tauri::async_runtime::spawn_blocking(move||{let _=site_history::visited(&library,&url);});}})
+            .initialization_script(include_str!("site_position.js"))
+            // A navegação SPA pode não disparar page-load; o leitor sincroniza a URL real periodicamente e ao fechar.
             .on_navigation(|url|source_browser::site_url(url.as_str()).is_ok());
         window.add_child(builder,tauri::LogicalPosition::new(0.0,72.0),tauri::LogicalSize::new(size.width,(size.height-72.0).max(1.0))).map_err(|e|e.to_string())?;
     }
@@ -338,7 +358,7 @@ pub fn run() {
             app.manage(library);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![reader_fullscreen, remove_site_reading, suwayomi_catalog_options, list_online_favorites, set_online_favorite, set_site_layout, list_site_readings, resume_site_reading, close_source_site, open_source_site, open_source_browser, open_online_chapter, online_page, start_integrated_engine, extension_catalog, extension_store, extension_change, list_books, import_book, import_cbz_batch, open_book, save_progress, set_favorite, remove_book, update_metadata, set_bookmark, get_settings, save_settings, export_reading_backup, preview_reading_restore, apply_reading_restore, cancel_reading_restore, get_data_location, get_saved_queue, save_download_queue, prepare_download, download_progress, cancel_download, suwayomi_login, suwayomi_logout, suwayomi_session, suwayomi_connect, suwayomi_search, suwayomi_chapters, suwayomi_cover, suwayomi_download])
+        .invoke_handler(tauri::generate_handler![exit_after_save,reader_fullscreen, remove_site_reading, suwayomi_catalog_options, list_online_favorites, set_online_favorite, set_site_layout, list_site_readings, sync_site_reading, resume_site_reading, close_source_site, open_source_site, open_source_browser, open_online_chapter, online_page, start_integrated_engine, extension_catalog, extension_store, extension_change, list_books, import_book, import_cbz_batch, open_book, save_progress, set_favorite, remove_book, update_metadata, set_bookmark, get_settings, save_settings, export_reading_backup, preview_reading_restore, apply_reading_restore, cancel_reading_restore, get_data_location, get_saved_queue, save_download_queue, prepare_download, download_progress, cancel_download, suwayomi_login, suwayomi_logout, suwayomi_session, suwayomi_connect, suwayomi_search, suwayomi_chapters, suwayomi_cover, suwayomi_download])
         .build(tauri::generate_context!())
         .expect("Não foi possível iniciar o Selene Reader")
         .run(|app,event|{

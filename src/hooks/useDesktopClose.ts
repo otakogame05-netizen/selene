@@ -18,7 +18,15 @@ export function useDesktopClose(flush: () => Promise<void>, reportError: (error:
         if (closing) return;
         closing = true;
         void latest.current.flush()
-          .then(() => window.destroy())
+          .then(async () => {
+            try { await window.destroy(); }
+            catch {
+              try {
+                const {invoke}=await import('@tauri-apps/api/core');
+                await invoke('exit_after_save');
+              } catch (error) { latest.current.reportError('Leitura salva. Não foi possível fechar a janela. '+String(error)); }
+            }
+          })
           .catch(error => latest.current.reportError(`Não foi possível salvar antes de fechar. Tente novamente. ${String(error)}`))
           .finally(() => { closing = false; });
       });

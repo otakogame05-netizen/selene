@@ -2,10 +2,11 @@ import {useReaderFullscreen} from '../hooks/useReaderFullscreen';
 import ReaderImage from './ReaderImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Expand, List, Minimize, Settings2, X } from 'lucide-react';
-import { clampPage, modeLabels, pageGroup, type BookPages, type ReadMode, type Settings } from '../domain';
+import {nextChapter} from "../nextChapter";
+import { type Book, clampPage, modeLabels, pageGroup, type BookPages, type ReadMode, type Settings } from '../domain';
 import { library } from '../services/library';
 import { WriteQueue } from '../services/writeQueue';
-export default function Reader({ data, settings, update, close, reportError, registerFlush }: { data: BookPages; settings: Settings; update: (s: Settings) => void; close: () => void; reportError: (error: unknown) => void; registerFlush: (flush: (() => Promise<void>) | null) => void }) {
+export default function Reader({ books=[], advance, data, settings, update, close, reportError, registerFlush }: { books?:Book[]; advance?:(next:BookPages)=>void; data: BookPages; settings: Settings; update: (s: Settings) => void; close: () => void; reportError: (error: unknown) => void; registerFlush: (flush: (() => Promise<void>) | null) => void }) {
   const [page, setPage] = useState(data.book.page);
   const [tools, setTools] = useState(true);
   const [pause, setPause] = useState(false);
@@ -28,6 +29,11 @@ export default function Reader({ data, settings, update, close, reportError, reg
   const flushing = useRef(0);
   const bookmarkTask = useRef<Promise<void>>(Promise.resolve());
   const changingBookmark = useRef(false);
+  const [sequence,setSequence]=useState(()=>localStorage.getItem('selene:sequence')==='1');
+  const continuous=sequence && settings.mode==='vertical' && data.book.format!=='stream';
+  const next=useMemo(()=>continuous?nextChapter(data.book,books):undefined,[continuous,data.book,books]);
+  const [failed,setFailed]=useState(false);
+  const armed=useRef(false);
   const isScroll = settings.mode === 'vertical' || settings.mode === 'webtoon';
   const changePage = useCallback((n: number) => { if (leaving.current || flushing.current > 0) return; const value = clampPage(n, data.pages.length); if (value === current.current) return; current.current = value; setPage(value); setSaveState('pending'); }, [data.pages.length]);
   const move = useCallback((delta: number) => {
@@ -73,13 +79,26 @@ export default function Reader({ data, settings, update, close, reportError, reg
     let cancelled = false;
     restoringScroll.current = true;
     const target = initialScroll.current;
-    const images = Array.from(scroll.current?.querySelectorAll<HTMLImageElement>('img') ?? []).slice(0, target + 1);
-    void Promise.all(images.map(img => img.decode().catch(() => undefined))).then(() => {
-      if (cancelled) return;
-      scroll.current?.querySelector(`[data-page="${target}"]`)?.scrollIntoView({ block: 'start' });
-      requestAnimationFrame(() => { if (!cancelled) restoringScroll.current = false; });
-    });
-    return () => { cancelled = true; restoringScroll.current = false; initialScroll.current = current.current; };
+    const root=scroll.current;
+    const element=root?.querySelector<HTMLElement>('[data-page="'+target+'"]');
+    let fraction=0;
+    try {
+      const saved=JSON.parse(localStorage.getItem('selene:page:'+data.book.id) || 'null');
+      if(saved?.page===target && Math.abs(saved.offset)<=1) fraction=saved.offset;
+    } catch {}
+    const restore=()=>{
+      if(cancelled || !element || !root)return;
+      root.scrollTop+=element.getBoundingClientRect().top-root.getBoundingClientRect().top+fraction*element.offsetHeight;
+      requestAnimationFrame(()=>{if(!cancelled)restoringScroll.current=false;});
+    };
+    restore();
+    const observer=new ResizeObserver(restore);
+    if(element)observer.observe(element);
+    const stop=()=>observer.disconnect();
+    const timeout=setTimeout(stop,4000);
+    const events=['wheel','touchstart','keydown','pointerdown'];
+    events.forEach(event=>window.addEventListener(event,stop,true));
+    return ()=>{cancelled=true;stop();clearTimeout(timeout);events.forEach(event=>window.removeEventListener(event,stop,true));restoringScroll.current=false;initialScroll.current=current.current;};
   }, [isScroll]);
   async function finish() {
     if (leaving.current) return;
@@ -97,15 +116,57 @@ export default function Reader({ data, settings, update, close, reportError, reg
     }).catch(reportError).finally(() => { changingBookmark.current = false; setBookmarkBusy(false); });
   }
   function jump(n: number) { if (leaving.current || flushing.current > 0) return; const value = clampPage(n, data.pages.length); changePage(value); if (isScroll) scroll.current?.querySelector(`[data-page="${value}"]`)?.scrollIntoView({ block: 'start' }); }
+  const position=useRef<{page:number;offset:number}|null>(null);
+  const positionTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const savePosition=useCallback(()=>{
+    clearTimeout(positionTimer.current);
+    if(position.current)try{localStorage.setItem('selene:page:'+data.book.id,JSON.stringify(position.current));}catch{}
+  },[data.book.id]);
+  useEffect(()=>{window.addEventListener('pagehide',savePosition);return ()=>{window.removeEventListener('pagehide',savePosition);savePosition();};},[savePosition]);
+  async function continueReading(){
+    if(!next || !advance || leaving.current || flushing.current || pause)return;
+    leaving.current=true;
+    setClosing(true);
+    try {
+      changePageAtEnd();
+      await flush();
+      setClosing(true);
+      const opened=await library.open(next.id);
+      if(!opened.pages.length)throw Error('Capítulo vazio.');
+      localStorage.removeItem('selene:page:'+next.id);
+      advance(opened);
+    }catch(error){leaving.current=false;setClosing(false);setFailed(true);reportError(error);}
+  }
+  function changePageAtEnd(){
+    current.current=data.pages.length-1;
+    setPage(current.current);
+  }
   function onScroll() {
     const root = scroll.current; if (!root || !isScroll || restoringScroll.current) return;
     const y = root.getBoundingClientRect().top + Math.min(root.clientHeight * .25, 150);
-    const elements = Array.from(root.querySelectorAll<HTMLElement>('[data-page]'));
-    const active = elements.find(el => el.getBoundingClientRect().bottom > y);
-    if (active) changePage(Number(active.dataset.page));
+    const items=root.firstElementChild?.children;
+    if(!items?.length)return;
+    let lo=0,hi=items.length-1;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(items[mid].getBoundingClientRect().bottom>y)hi=mid;else lo=mid+1;
+    }
+    changePage(lo);
+    if(continuous && next && armed.current && !failed && root.scrollHeight-root.clientHeight-root.scrollTop<=2){
+      armed.current=false;
+      void continueReading();
+    }
+    const rect=items[lo].getBoundingClientRect();
+    position.current={page:lo,offset:(root.getBoundingClientRect().top-rect.top)/Math.max(1,rect.height)};
+    clearTimeout(positionTimer.current);
+    positionTimer.current=setTimeout(savePosition,200);
   }
   return <div className={`reader ${tools ? '' : 'hide-tools'}`}>
-    <header className="reader-header"><button className="icon-button" disabled={closing} onClick={() => void finish()} aria-label="Voltar à biblioteca"><ArrowLeft size={20}/></button><div className="reader-title"><strong>{data.book.title}</strong><span>{modeLabels[settings.mode]} · {settings.direction === 'rtl' ? 'Direita para esquerda' : 'Esquerda para direita'}</span></div><select disabled={closing} aria-label="Modo de leitura" value={settings.mode} onChange={e => update({ ...settings, mode: e.target.value as ReadMode })}>{Object.entries(modeLabels).map(([key, name]) => <option value={key} key={key}>{name}</option>)}</select><button className="icon-button" aria-label="Alternar tela cheia" onClick={() => toggleFullscreen()}>{full ? <Minimize size={20}/> : <Expand size={20}/>}</button><button className="icon-button" aria-label="Ocultar controles (H)" onClick={() => setTools(false)}><X size={20}/></button></header>
+    <header className="reader-header"><button className="icon-button" disabled={closing} onClick={() => void finish()} aria-label="Voltar à biblioteca"><ArrowLeft size={20}/></button><div className="reader-title"><strong>{data.book.title}</strong><span>{modeLabels[settings.mode]} · {settings.direction === 'rtl' ? 'Direita para esquerda' : 'Esquerda para direita'}</span></div><select disabled={closing} aria-label="Modo de leitura" value={continuous?'sequence':settings.mode} onChange={e=>{
+      const enabled=e.target.value==='sequence';
+      setSequence(enabled);localStorage.setItem('selene:sequence',enabled?'1':'0');
+      update({...settings,mode:enabled?'vertical':e.target.value as ReadMode});
+    }}>{data.book.format!=='stream'&&<option value="sequence">Rolagem contínua</option>}{Object.entries(modeLabels).map(([key, name]) => <option value={key} key={key}>{name}</option>)}</select><button className="icon-button" aria-label="Alternar tela cheia" onClick={() => toggleFullscreen()}>{full ? <Minimize size={20}/> : <Expand size={20}/>}</button><button className="icon-button" aria-label="Ocultar controles (H)" onClick={() => setTools(false)}><X size={20}/></button></header>
     {!tools && <button className="show-tools icon-button" aria-label="Mostrar controles (H)" onClick={() => setTools(true)}><Settings2 size={20}/></button>}
     <div className="reader-toolbar">
       <button className={`icon-button ${bookmarks.includes(page) ? 'marked' : ''}`} disabled={bookmarkBusy} aria-pressed={bookmarks.includes(page)} aria-label={bookmarks.includes(page) ? 'Remover marcador desta página' : 'Marcar esta página'} onClick={toggleBookmark}><Bookmark size={18} fill={bookmarks.includes(page) ? 'currentColor' : 'none'}/></button>
@@ -121,8 +182,9 @@ export default function Reader({ data, settings, update, close, reportError, reg
         <label>Ajuste<select disabled={closing} aria-label="Ajuste no leitor" value={settings.fit} onChange={event => update({ ...settings, fit: event.target.value as Settings['fit'] })}><option value="contain">Página inteira</option><option value="width">Largura disponível</option></select></label><p className="muted">← → Navegar · Espaço Avançar · H Controles</p>
       </>}
     </section>}
-    <div ref={scroll} onScroll={onScroll} className={`reader-canvas ${isScroll ? 'scroll-mode' : 'paged-mode'} ${settings.mode} fit-${settings.fit}`}>
+    <div ref={scroll} onWheel={event=>{armed.current=event.deltaY>0;const el=event.currentTarget;if(armed.current&&continuous&&!failed&&el.scrollHeight-el.clientHeight-el.scrollTop<=2)void continueReading();}} onTouchMove={()=>{armed.current=true;}} onScroll={onScroll} className={`reader-canvas ${isScroll ? 'scroll-mode' : 'paged-mode'} ${settings.mode} fit-${settings.fit}`}>
       {isScroll ? <div className="page-stack" style={{ width: `${zoom}%` }}>{data.pages.map((path, index) => <div key={path} data-page={index}><ReaderImage path={path} id={data.book.id} index={index} active={index === page}/></div>)}</div> : <div className={`page-spread ${settings.direction}`} style={{ width: `${zoom}%`, height: settings.fit === 'contain' ? `${zoom}%` : 'auto', flex: 'none' }}>{pageGroup(page, data.pages.length, settings.mode).map(index => <ReaderImage key={index} path={data.pages[index]} id={data.book.id} index={index} active={true}/>)}</div>}
+      {continuous&&<div className="sequence-end">{next?<button disabled={closing} className="secondary-button" onClick={()=>void continueReading()}>{failed?'Tentar novamente':closing?'Abrindo…':'Próximo capítulo · '+next.chapter}</button>:<span>Fim dos capítulos disponíveis nesta série</span>}</div>}
     </div>
     <footer className="reader-footer"><button className="icon-button" disabled={page === 0} aria-label="Página anterior" onClick={() => jump(clampPage(page - (settings.mode === 'double' ? 2 : 1), data.pages.length))}><ChevronLeft size={20}/></button><span className="page-counter">{page + 1} / {data.pages.length}</span><input aria-label="Página" type="range" min="0" max={data.pages.length - 1} value={page} onChange={e => jump(Number(e.target.value))}/><button className="icon-button" disabled={pageGroup(page, data.pages.length, settings.mode).at(-1) === data.pages.length - 1} aria-label="Próxima página" onClick={() => jump(clampPage(page + (settings.mode === 'double' ? 2 : 1), data.pages.length))}><ChevronRight size={20}/></button><select aria-label="Zoom" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{[75,100,125,150,200].map(z => <option key={z} value={z}>{z}%</option>)}</select><span className="shortcut">H: controles</span></footer>
     {pause && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="pause-title"><p className="eyebrow">GUARDIÃO</p><h2 id="pause-title">Uma pausa também faz parte.</h2><p>Descanse os olhos, alongue o corpo e beba um pouco de água. Seu progresso é salvo automaticamente; confira o estado na barra de leitura.</p><button autoFocus className="primary-button" onClick={() => setPause(false)}>Continuar leitura</button><button className="text-button" disabled={closing} onClick={() => void finish()}>Voltar à biblioteca</button></section></div>}

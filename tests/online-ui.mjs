@@ -22,7 +22,7 @@ try {
         if (cmd === 'plugin:event|listen') { const id = nextListener++; listeners.set(id, args); return id; }
         if (cmd === 'plugin:event|unlisten') { listeners.delete(args.eventId); return; }
         if (cmd === 'plugin:window|destroy') { window.__destroyed = true; return; }
-        if(cmd==='suwayomi_catalog_options')return {supportsLatest:true,supportsNewest:true,filterPopular:true,filterLatest:true,filterNewest:true,genres:[]};if(cmd==='list_online_favorites')return [];if (cmd === 'list_site_readings') return []; if(cmd==='set_site_layout')return;
+        if(cmd==='suwayomi_catalog_options')return {supportsLatest:true,supportsNewest:true,filterPopular:true,filterLatest:true,filterNewest:true,genres:[]};if(cmd==='list_online_favorites')return [];if (cmd === 'list_site_readings') return []; if(cmd==='set_site_layout')return;if(cmd==='sync_site_reading')return;
         if (cmd === 'list_books') return structuredClone(books);
         if (cmd === 'get_settings') return { guardian: false };
         if (cmd === 'save_settings' || cmd.startsWith('plugin:')) return 1;
@@ -68,7 +68,7 @@ try {
   await page.getByText('Página 2 · 1 resultados').waitFor();
   assert.equal((await page.evaluate(() => window.__searches))[1].query, '');
   assert.equal(await page.getByRole('button', { name: 'Próxima', exact: true }).isDisabled(), true);
-  await page.getByLabel('Fonte', { exact: true }).selectOption('9223372036854775807');
+  await page.getByLabel('Fonte', { exact: true }).selectOption('Fonte Teste');
   assert.equal(await page.getByRole('button', { name: /Mangá de teste/ }).count(), 0);
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await page.getByRole('button', { name: /Mangá de teste/ }).click();

@@ -14,7 +14,7 @@ const MAX_CHAPTER: u64 = 1024 * 1024 * 1024;
 const MAX_PAGES: usize = 1000;
 const CONNECTION_QUERY: &str = "query YomiConnection { aboutServer { name version } sources { nodes { id name lang } } }";
 const SEARCH_QUERY: &str = "mutation YomiSearch($input: FetchSourceMangaInput!) { fetchSourceManga(input: $input) { hasNextPage mangas { id title } } }";
-const CHAPTERS_QUERY: &str = "mutation YomiChapters($input: FetchMangaAndChaptersInput!) { fetchMangaAndChapters(input: $input) { manga { id title description } chapters { id name chapterNumber } } }";
+const CHAPTERS_QUERY: &str = "mutation YomiChapters($input: FetchMangaAndChaptersInput!) { fetchMangaAndChapters(input: $input) { manga { id title description genre } chapters { id name chapterNumber } } }";
 const PAGES_QUERY: &str = "mutation YomiPages($input: FetchChapterPagesInput!) { fetchChapterPages(input: $input) { chapter { id name manga { id title } } pages } }";
 
 fn err(value: impl std::fmt::Display) -> String { value.to_string() }
@@ -52,7 +52,7 @@ fn source_id<'de, D: serde::Deserializer<'de>>(deserializer: D) -> std::result::
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Source { #[serde(deserialize_with="source_id")] pub id: String, pub name: String, pub lang: String }
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Manga { pub id: i32, pub title: String, #[serde(default)] pub description: Option<String> }
+pub struct Manga { pub id: i32, pub title: String, #[serde(default)] pub description: Option<String>, #[serde(default)] pub genre: Option<Vec<String>> }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all="camelCase")]
 pub struct Chapter { pub id: i32, pub name: String, pub chapter_number: f64 }
@@ -156,6 +156,28 @@ impl Connection {
         if manga_id<0 { return Err("Identificador de mangá inválido".into()); }
         let mut result:ChapterList=self.graphql(CHAPTERS_QUERY,json!({"input":{"id":manga_id,"fetchManga":true,"fetchChapters":true}}),"fetchMangaAndChapters")?;
         if result.manga.id!=manga_id || result.chapters.len()>10_000 { return Err("Lista de capítulos inválida ou acima do limite".into()); }
+        // A catalog entry can still contain only the rating and alternate titles.
+        let has_synopsis = |m: &Manga| {
+            let text = m.description.as_deref().unwrap_or("").trim();
+            let body = if text.starts_with(['★','☆']) {
+                text.split_once("---").map_or("", |(_, tail)| tail.trim())
+            } else { text };
+            !body.is_empty() && !body.starts_with("**Título alternativo") && !body.starts_with("**Títulos alternativos")
+        };
+        if !has_synopsis(&result.manga) || result.manga.genre.as_ref().map_or(true, |tags| tags.iter().all(|t| matches!(t.as_str(),"Manhwa"|"Manhua"|"Mangá"|"Manga"))) {
+            if let Ok(url) = self.api_url(&format!("api/v1/manga/{manga_id}?onlineFetch=true")) {
+                if let Ok(response) = self.request(reqwest::Method::GET,url).timeout(std::time::Duration::from_secs(10)).send() {
+                    if response.status().is_success() {
+                        if let Ok(details) = response.json::<Manga>() {
+                            if details.id == manga_id {
+                                if has_synopsis(&details) { result.manga.description = details.description; }
+                                if details.genre.as_ref().map_or(false, |tags| !tags.is_empty()) { result.manga.genre = details.genre; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         result.chapters.sort_by(|a,b| a.chapter_number.total_cmp(&b.chapter_number).then_with(||natord::compare(&a.name,&b.name)).then_with(||a.id.cmp(&b.id)));
         Ok(result)
     }

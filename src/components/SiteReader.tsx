@@ -10,6 +10,20 @@ export default function SiteReader({ title, opening, close, reportError, backLab
   const [layout,setLayout]=useState(()=>{try{const value=JSON.parse(localStorage.getItem('yomi-site-layout')??'{}');return {comfortable:value.comfortable!==false,zoom:Number.isInteger(value.zoom)&&value.zoom>=70&&value.zoom<=160?value.zoom:100};}catch{return {comfortable:true,zoom:100};}});
   useEffect(()=>{localStorage.setItem('yomi-site-layout',JSON.stringify(layout));void suwayomi.layoutSite(layout.comfortable,layout.zoom,hidden).catch(reportError);},[layout,hidden,reportError]);
 
+  useEffect(() => {
+    if (opening || closing) return;
+    let active = true;
+    let inFlight = false;
+    const sync = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      try { await suwayomi.syncSite(); } catch { /* Closing retries and reports failures. */ }
+      finally { inFlight = false; }
+    };
+    const interval = window.setInterval(() => void sync(), 1500);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [opening, closing]);
+
   async function back(){
     setClosing(true);
     try{await suwayomi.closeSite();close();}catch(error){setClosing(false);reportError(error);}

@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { Book } from '../domain';
 export interface Source { id: string; name: string; lang: string }
-export interface Manga { id: number; title: string; description?: string | null }
+export interface Manga { id: number; title: string; description?: string | null; genre?: string[] | null }
 export interface Chapter { id: number; name: string; chapterNumber: number }
 export interface Connection { server: string; name: string; version: string; sources: Source[]; authenticated?:boolean }
 export const AUTH_REQUIRED='Autenticação necessária no Suwayomi. Entre novamente em Fontes online.';
@@ -24,6 +24,7 @@ export const suwayomi = {
   removeSiteReading: (id:string) => invoke<void>('remove_site_reading',{id}),
   resumeSite: (id:string) => invoke<void>('resume_site_reading',{id}),
   layoutSite: (comfortable:boolean,zoom:number,hidden=false) => invoke<void>('set_site_layout',{comfortable,zoom,hidden}),
+  syncSite: () => invoke<void>('sync_site_reading'),
   closeSite: () => invoke<void>('close_source_site'),
   readSite: (server:string,source:string,chapterId?:number,metadata?:SiteMetadata) => invoke<void>('open_source_site',{server,source,chapterId:chapterId??null,metadata:metadata??null}),
   verifySource: (server:string,source:string,chapterId?:number) => invoke<void>('open_source_browser',{server,source,chapterId:chapterId??null}),

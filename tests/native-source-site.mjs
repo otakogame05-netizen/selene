@@ -37,7 +37,8 @@ try{
  for(let i=0;i<150;i++){try{const response=await fetch(`${endpoint}/json/version`,{signal:AbortSignal.timeout(400)});if(response.ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}
  browser=await chromium.connectOverCDP(endpoint);
  const context=browser.contexts()[0],main=context.pages()[0];
- await main.getByRole('button',{name:'Meus mangás',exact:true}).click();
+ if (await main.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await main.getByRole('button',{name:'Biblioteca',exact:true}).click();
+  await main.getByRole('button',{name:'Meus mangás',exact:true}).click();
  await main.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
  await main.evaluate(server=>window.__TAURI_INTERNALS__.invoke('open_source_site',{server,source:'99',chapterId:null}),serverUrl);
  let site;

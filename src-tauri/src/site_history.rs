@@ -47,20 +47,44 @@ pub fn cached_cover(library:&Library,server:&str,manga_id:i32)->String{
         if path.is_file(){return path.to_string_lossy().to_string();}
     }String::new()
 }
+fn chapter_path(path:&str)->Option<(&str,&str)>{
+    let (parent,segment)=path.trim_end_matches('/').rsplit_once('/')?;
+    let number=["capitulo-","capitulo_","chapter-","chapter_","cap-","ch-"].into_iter()
+        .find_map(|prefix|segment.strip_prefix(prefix)).unwrap_or(segment);
+    let mut parts=number.split('.');
+    let is_digits=|s:&str|!s.is_empty()&&s.bytes().all(|b|b.is_ascii_digit());
+    if !is_digits(parts.next()?)||parts.next().is_some_and(|p|!is_digits(p))||parts.next().is_some(){return None;}
+    Some((parent,number))
+}
 pub fn visited(library:&Library,value:&str)->Result<()>{
     let url=crate::source_browser::site_url(value)?;
-    let Some((parent,number))=url.path().rsplit_once('/')else{return Ok(());};
-    if number.is_empty()||!number.chars().all(|c|c.is_ascii_digit()||c=='.'){return Ok(());}
+    let Some((parent,number))=chapter_path(url.path())else{return Ok(());};
     for row in list(library)?{
         let previous=crate::source_browser::site_url(&row.url)?;
-        if previous.origin()==url.origin()&&previous.path().rsplit_once('/').map(|v|v.0)==Some(parent){
-            let chapter=if previous.path()==url.path(){row.chapter}else{format!("Capítulo {number}")};
+        if previous.origin()==url.origin()&&chapter_path(previous.path()).is_some_and(|v|v.0==parent){
+            let chapter=if chapter_path(previous.path()).is_some_and(|v|v.1==number){row.chapter}else{format!("Capítulo {number}")};
             return record(library,url.as_str(),&Metadata{title:row.title,chapter,manga_id:0},&row.cover);
         }
     }Ok(())
 }
 #[cfg(test)]mod tests{
     use super::*;
+    #[test]
+    fn saves_navigation_with_trailing_slash_and_chapter_slug() {
+        let root=tempfile::tempdir().unwrap();
+        let library=Library::new(root.path().into()).unwrap();
+        let meta=Metadata{title:"Obra".into(),chapter:"Capítulo 01".into(),manga_id:42};
+        record(&library,"https://source.test/obra/01",&meta,"").unwrap();
+        visited(&library,"https://source.test/obra/02/").unwrap();
+        assert_eq!(list(&library).unwrap()[0].chapter,"Capítulo 02");
+        visited(&library,"https://source.test/obra/capitulo-3.5/").unwrap();
+        let rows=list(&library).unwrap();
+        assert_eq!(rows[0].chapter,"Capítulo 3.5");
+        assert_eq!(rows[0].url,"https://source.test/obra/capitulo-3.5/");
+        visited(&library,"https://source.test/outra/99").unwrap();
+        visited(&library,"https://source.test/obra/capitulo-3..5").unwrap();
+        assert_eq!(list(&library).unwrap().len(),3);
+    }
     #[test]fn chapter_history_survives_restart_deduplicates_and_reopens_without_engine(){
         let root=tempfile::tempdir().unwrap();let library=Library::new(root.path().into()).unwrap();
         let meta=Metadata{title:"Obra".into(),chapter:"Capítulo 65".into(),manga_id:42};

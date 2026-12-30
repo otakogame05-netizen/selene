@@ -22,6 +22,7 @@ try {
   const page = pages[0];
   page.on('response', response => { if (response.url().includes('asset.localhost') && !response.ok()) console.error(`Asset HTTP ${response.status()}: ${response.url()}`); });
   await page.waitForFunction(() => window.isTauri === true);
+  if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading', { name: /Sua biblioteca/ }).waitFor();
   assert.ok(page.url().includes('tauri.localhost'), `URL inesperada no aplicativo: ${page.url()}`);
   const native = await page.evaluate(async () => {

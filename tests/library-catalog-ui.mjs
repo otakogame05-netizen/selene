@@ -51,7 +51,8 @@ try{
  await page.getByRole('button',{name:'Verificar acesso a Capítulo 1',exact:true}).click();
  await page.getByText('A verificação abriu na página deste capítulo.',{exact:false}).waitFor();
  const verified=await page.evaluate(()=>window.__verifiedSource);assert.equal(verified.chapterId,8);assert.equal(verified.source,'100');
- await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
+ if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
  await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
  await page.getByRole('button',{name:'Catálogos das fontes',exact:true}).click();
  await page.getByRole('button',{name:/^Ver capítulos de 100 · Populares · 1/}).waitFor();

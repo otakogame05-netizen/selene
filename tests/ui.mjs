@@ -10,6 +10,8 @@ page.on('pageerror', e => errors.push(e.message));
 const base = process.env.YOMI_TEST_URL ?? 'http://127.0.0.1:1420';
 try {
   await page.goto(base);
+  await page.getByRole('button',{name:'Biblioteca',exact:true}).first().click();
+  if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
   await page.getByText('Sua primeira história começa aqui').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Importar mangá', exact: true }).isDisabled(), true);
@@ -18,6 +20,8 @@ try {
   await page.getByLabel('Tema', { exact: true }).selectOption('sepia');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'sepia');
   await page.reload();
+  await page.getByRole('button',{name:'Biblioteca',exact:true}).first().click();
+  if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await page.getByRole('button',{name:'Meus mangás',exact:true}).click();
   await page.getByText('Sua primeira história começa aqui').waitFor();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'sepia');
@@ -127,6 +131,8 @@ try {
   const fixture = await readFile(new URL('../src-tauri/icons/icon.ico', import.meta.url));
   await native.route('**/__test-page.ico', route => route.fulfill({ contentType: 'image/x-icon', body: fixture }));
   await native.goto(base);
+  await native.getByRole('button',{name:'Biblioteca',exact:true}).first().click();
+  if (await native.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await native.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await native.getByRole('button',{name:'Meus mangás',exact:true}).click();
   await native.getByRole('button', { name: 'Importar mangá', exact: true }).click();
   await native.getByRole('button', { name: 'Arquivo CBZ', exact: true }).click();
@@ -191,6 +197,8 @@ try {
   await native.getByRole('checkbox').check();
   await native.getByLabel('Intervalo em minutos').fill('1');
   await native.getByRole('button', { name: 'Biblioteca' }).click();
+  await native.getByRole('button',{name:'Biblioteca',exact:true}).first().click();
+  if (await native.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await native.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await native.getByRole('button',{name:'Meus mangás',exact:true}).click();
   await native.clock.install();
   await native.getByRole('button', { name: 'Ler Volume de teste', exact: true }).click();
@@ -288,6 +296,8 @@ try {
   await native.getByText('Configurações restauradas.', { exact: false }).waitFor();
   await native.waitForFunction(() => document.documentElement.dataset.theme === 'sepia');
   await native.getByRole('button', { name: 'Biblioteca' }).click();
+  await native.getByRole('button',{name:'Biblioteca',exact:true}).first().click();
+  if (await native.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await native.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await native.getByRole('button',{name:'Meus mangás',exact:true}).click();
   console.log('PASS: backup export, file cancellation/invalid file, preview, restore cancellation, optional settings, failure/retry (simulated backend)');
   await native.getByRole('button', { name: 'Remover Volume de teste', exact: true }).click();

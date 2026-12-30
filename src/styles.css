@@ -83,3 +83,72 @@
 .manga-details{display:flex;align-items:flex-start;gap:24px;margin:18px 0 24px;padding-bottom:24px;border-bottom:1px solid var(--line)}.manga-detail-cover{width:155px;flex:0 0 155px;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--input)}.manga-detail-cover img{display:block;width:100%;height:100%;object-fit:cover}.manga-detail-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:10px;text-align:center}.manga-detail-placeholder svg{color:var(--accent)}.manga-synopsis{flex:1;min-width:0}.manga-synopsis h3{font-size:15px;margin:4px 0 12px;color:var(--accent)}.manga-synopsis p{font-size:13px;line-height:1.9;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);margin:0}.synopsis-short{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}.manga-synopsis .text-button{margin-top:12px;padding-left:0}@media(max-width:650px){.manga-details{gap:16px}.manga-detail-cover{width:100px;flex-basis:100px}.manga-synopsis p{font-size:12px}.manga-synopsis h3{margin-top:0}}
 .site-reader-bar{gap:10px}.site-reader-bar>.icon-button{flex-shrink:0;color:#d4af37}.site-reader-recovery{height:32px;position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#09090b;z-index:101;padding:0 12px}.site-reader-recovery button{display:inline-flex;align-items:center;gap:6px;background:transparent;color:#d4af37;font-size:10px;padding:4px 6px}.show-tools{z-index:10;opacity:.65}.show-tools:hover,.show-tools:focus-visible{opacity:1}
 @media(max-width:760px){.site-reader-bar strong{display:none}.site-reader-bar{gap:5px;padding:6px}.site-reader-bar .secondary-button{font-size:10px;padding:8px}.site-reader-bar .site-width span{display:none}.site-reader-bar select{max-width:100px}.site-reader-bar .icon-button{padding:5px}}
+
+.work-genres{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;font-size:13px}
+.work-genres strong{margin-right:4px;color:var(--text)}
+.work-genres button,.work-genres span{border-radius:20px;padding:6px 12px;border:1px solid var(--line);background:var(--panel);font:inherit;color:var(--muted)}
+.work-genres button{cursor:pointer;color:var(--accent)}
+.work-genres button:hover,.work-genres button:focus-visible{border-color:currentColor;background:#ffc40012}
+
+.sequence-end{display:flex;justify-content:center;align-items:center;min-height:105px;color:var(--muted);font-size:14px}
+
+.site-history-book .book-info h3{margin-right:0}.site-history-chapters{margin-top:9px;color:var(--muted);font-size:12px}.site-history-chapters summary{cursor:pointer;color:var(--accent);padding:3px 0}.site-history-chapters ul{list-style:none;padding:0;margin:6px 0 0;max-height:180px;overflow:auto}.site-history-chapters li{display:flex;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:5px 0}.site-history-chapters li .text-button{min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:11px}.site-history-chapters li .card-action{position:static;flex:none}
+/* Eclipse visual system: preserve reader and data controls; adapt to all themes. */
+:root{--bg:#0b0d19;--sidebar:#0f1220;--panel:#15192a;--line:#2c3148;--text:#eff0f8;--muted:#a7afc6;--accent:#c8b7ff;--input:#141827;--shadow:#05061180;--gold:#c8b7ff;--scarlet:#a58bff}
+:root[data-theme=light]{--bg:#f6f5fb;--sidebar:#fff;--panel:#fff;--line:#dad7eb;--text:#25233a;--muted:#605c75;--accent:#6550a5;--input:#efedf8;--shadow:#40306015}
+:root[data-theme=sepia]{--accent:#795c96}
+body{font-size:14px}
+.sidebar{padding:30px 18px 22px}
+.brand{gap:10px;margin:0 7px 40px;font-family:Georgia,serif;font-size:29px;font-weight:normal;letter-spacing:-.5px}
+.brand-mark{background:transparent;color:var(--accent)}
+.brand-mark img{filter:grayscale(1) brightness(1.5)}
+.eclipse-brand{display:flex;flex-direction:column;line-height:1.1}
+.eclipse-brand small{font:600 9px 'Segoe UI',sans-serif;color:var(--accent);letter-spacing:3px;margin-top:6px}
+.nav-label{font-size:10px;letter-spacing:1.1px}
+.nav-item{font-size:13px;border-radius:9px;min-height:44px}
+.nav-item.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.nav-item:hover,.nav-item small,.tabs .selected,.icon-button:hover,.card-action:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sidebar-note{background:transparent}.sidebar-note p{font-size:11px}.version{font-size:10px}
+.topbar{height:68px;padding:0 32px;font-size:13px;gap:14px}
+.offline-badge{font-size:11px;white-space:nowrap}
+.library-content,.settings-content{padding:28px 32px 24px}
+.primary-button,.hero-button{background:var(--accent);color:#171329;border-radius:9px;font-size:13px;font-weight:650}
+.primary-button:hover,.hero-button:hover{background:color-mix(in srgb,var(--accent) 85%,white)}
+:root[data-theme=light] .primary-button,:root[data-theme=sepia] .primary-button{color:#fff}
+.secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px}
+.eclipse-search{flex:1;max-width:440px;margin-left:auto}.eclipse-search input{font-size:13px;width:100%}
+.eclipse-hero{position:relative;overflow:hidden;isolation:isolate;min-height:318px;border:1px solid #464561;border-radius:18px;background:linear-gradient(110deg,#101222 10%,#191939 65%,#232643);color:#f4f1ff;padding:36px;display:flex;align-items:center;margin:0 0 32px}
+.eclipse-sky{position:absolute;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(ellipse at 81% 32%,#8a83c750,transparent 54%),radial-gradient(circle at 67% 20%,#d6c8ff72 1px,transparent 2px),radial-gradient(circle at 91% 65%,#d6c8ff82 1px,transparent 2px);background-size:auto,67px 83px,91px 73px}
+.eclipse-moon{position:absolute;width:250px;aspect-ratio:1;border-radius:50%;right:10%;top:10%;background:radial-gradient(circle at 36% 35%,#d3cefa,#a59fdd 45%,#686fa8 88%);box-shadow:0 0 60px #9b90e45c;opacity:.7}
+.eclipse-moon:after{content:"";position:absolute;inset:0;border-radius:50%;background:#171a2f;transform:translateX(23%) translateY(-13%);box-shadow:-9px 9px 20px #171a2f80}
+.eclipse-horizon{position:absolute;bottom:-22%;right:-6%;width:72%;height:52%;background:#0b0d1d;transform:rotate(-7deg);border-radius:55% 40% 0 0;box-shadow:0 -20px 70px #161a3d8c}
+.eclipse-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101222 0%,#101222f5 28%,#10122280 55%,transparent 90%);pointer-events:none}
+.eclipse-hero-cover{position:absolute;right:8%;top:8%;bottom:8%;width:22%;z-index:-1;transform:rotate(3deg);border:1px solid #d2c4ff80;border-radius:12px;overflow:hidden;box-shadow:0 16px 42px #050611aa}
+.eclipse-hero-cover img{width:100%;height:100%;object-fit:cover}
+.eclipse-hero-copy{width:68%;max-width:650px}.eclipse-kicker{font-size:11px!important;letter-spacing:2.2px;font-weight:650;color:#d2c2ff!important;margin-bottom:16px!important}
+.eclipse-hero h1{font-family:Georgia,serif;font-size:clamp(31px,4vw,52px);font-weight:400;letter-spacing:-1.4px;line-height:1.1;margin:0 0 13px;overflow-wrap:anywhere}
+.eclipse-hero-copy>p{font-size:14px;line-height:1.5;color:#d0cfe0;margin:0 0 22px}
+.eclipse-hero-actions{display:flex;gap:12px;flex-wrap:wrap}.eclipse-hero .secondary-button{color:#f0eaff;background:#ffffff12;border-color:#ffffff30}
+.eclipse-hero .primary-button{background:#cab9ff;color:#171329}
+.eclipse-progress{display:flex;align-items:center;gap:10px;width:min(310px,100%);font-size:12px;color:#e3dbff;margin-bottom:20px}
+.eclipse-progress .progress-track{flex:1;height:5px;background:#393a53}.eclipse-progress .progress-track>div{background:#cab9ff;transition:width .4s}
+.eclipse-phase{display:block;width:22px;height:22px;flex:none;border:1px solid #cfbfff;border-radius:50%;background:linear-gradient(90deg,#d5c8ff var(--phase),#2a2c47 var(--phase));animation:eclipse-glow 5s ease-in-out infinite alternate}
+@keyframes eclipse-glow{to{box-shadow:0 0 12px #c8b7ff80}}
+.eclipse-heading{margin-bottom:20px}.eclipse-heading h2{font-size:21px;font-weight:600}
+.eclipse-shelf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 15px}
+.eclipse-entry{min-width:0}.eclipse-cover{position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:10px;padding:0;background:var(--panel);border:1px solid var(--line);display:block}
+.eclipse-cover img{width:100%;height:100%;object-fit:cover;transition:transform .2s}.eclipse-cover:hover img{transform:scale(1.04)}.eclipse-cover:hover .cover-overlay,.eclipse-cover:focus-visible .cover-overlay{opacity:1}
+.eclipse-cover-placeholder{height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#222743,#15192a);color:#c8b7ff}
+.eclipse-entry h3{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:11px 0 5px}
+.eclipse-entry p{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:9px}
+.eclipse-entry .progress-track,.book-info .progress-track{height:4px}
+.eclipse-empty{min-height:175px;gap:8px;color:var(--muted)}
+.eclipse-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
+.eclipse-shortcuts button{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;text-align:left;color:var(--accent)}
+.eclipse-shortcuts button span{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text)}.eclipse-shortcuts button small{display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:4px}
+.eclipse-shortcuts button:hover{border-color:var(--accent)}
+.hero{background:linear-gradient(115deg,#171a2c,#242643);border-color:#454361;color:#f1edff}.hero-label,.hero p,.hero-footnote{color:#c8b7ff}.hero-art{filter:hue-rotate(220deg) saturate(.5)}
+.book-info h3{font-size:13px}.book-info p,.book-series{font-size:11px}
+.library-catalog-tabs [aria-pressed=true],.catalog-sources [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+@media(max-width:1150px){.eclipse-shelf{grid-template-columns:repeat(4,minmax(0,1fr))}.eclipse-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sidebar{padding:24px 9px}.brand{margin:0 0 32px}.brand .eclipse-brand{display:none}.nav-item{font-size:0}.topbar{padding:0 15px}.topbar .breadcrumb{display:none}.offline-badge{font-size:9px}.library-content,.settings-content{padding:18px 15px}.eclipse-hero{padding:22px;min-height:285px}.eclipse-hero-copy{width:100%}.eclipse-hero-cover{opacity:.24;width:38%;right:4%}.eclipse-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 10px}.eclipse-shortcuts button{padding:10px}.eclipse-shortcuts button>svg:last-child{display:none}}

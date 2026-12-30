@@ -27,7 +27,8 @@ async function launch(){
  app=spawn(process.env.YOMI_TEST_BINARY,['--data-dir',path.join(root,'data')],{windowsHide:true,stdio:'ignore',env:{...process.env,WEBVIEW2_USER_DATA_FOLDER:path.join(root,`profile-${randomUUID()}`),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9226'}});
  for(let i=0;i<100;i++){try{if((await fetch(`${endpoint}/json/version`,{signal:AbortSignal.timeout(300)})).ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}
  browser=await chromium.connectOverCDP(endpoint);const page=browser.contexts()[0].pages()[0];
- await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
+ if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
  assert.equal(path.resolve(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('get_data_location'))),path.join(root,'data'));
  return page;
 }

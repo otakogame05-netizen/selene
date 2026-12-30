@@ -16,6 +16,7 @@ async function open(){
   app=spawn(binary,['--data-dir',path.join(root,'data')],{windowsHide:true,stdio:'ignore',env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9225',WEBVIEW2_USER_DATA_FOLDER:path.join(root,`profile-${randomUUID()}`)}});
   for(let i=0;i<150;i++){if(app.exitCode!==null)throw new Error(`App exited ${app.exitCode}`);try{const response=await fetch(`${endpoint}/json/version`,{signal:AbortSignal.timeout(400)});if(response.ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}
   browser=await chromium.connectOverCDP(endpoint);const page=browser.contexts()[0].pages()[0];
+  if (await page.getByRole('button',{name:'Início',exact:true}).evaluate(el=>el.classList.contains('active'))) await page.getByRole('button',{name:'Biblioteca',exact:true}).click();
   await page.getByRole('button',{name:'Meus mangás',exact:true}).click();await page.getByRole('heading',{name:/Sua biblioteca/}).waitFor();
   const actual=await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('get_data_location'));
   assert.equal(path.resolve(actual),path.join(root,'data'));
