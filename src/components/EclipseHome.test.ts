@@ -7,10 +7,11 @@ const reading=(id:string,lastRead:number):SiteReading=>({id,title:'Obra online',
 describe('Eclipse home',()=>{
  it('prioritizes the latest actual visit across sources',()=>{
    const books=[book('local',20),book('unread',null),book('done',100,true)];
-   const history=[reading('9',10),reading('3',30)];
+   const history=[reading('9',10000),reading('3',30000)];
    const result=dashboardEntries(books,history);
    expect(result.map(e=>e.kind)).toEqual(['online','local']);
    expect(result[0]).toMatchObject({reading:{id:'3'}});
+   expect(dashboardEntries([book('newer local',40)],history)[0]).toMatchObject({kind:'local'});
    expect(history.map(e=>e.id)).toEqual(['9','3']);
    expect(books[0].page).toBe(2);
  });

@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 type Entry = { kind: 'local'; book: Book; time: number } | { kind: 'online'; reading: SiteReading; cover: string; time: number };
 export function dashboardEntries(books: Book[], history: SiteReading[]): Entry[] {
-  const local: Entry[] = books.filter(b => b.lastRead !== null && !b.completed).map(book => ({kind:'local',book,time:book.lastRead!}));
+  const local: Entry[] = books.filter(b => b.lastRead !== null && !b.completed).map(book => ({kind:'local',book,time:book.lastRead!*1000}));
   const online: Entry[] = groupRecentSiteReadings(history).map(group => ({kind:'online',reading:group.latest,cover:group.cover,time:group.latest.lastRead}));
   return [...local,...online].sort((a,b) => b.time-a.time);
 }
